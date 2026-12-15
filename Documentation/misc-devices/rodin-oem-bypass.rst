@@ -19,7 +19,7 @@ Build structure
     include/linux/evonix_oem_bypass.h  private built-in accessor declarations
 
 The option requires built-in POWER_SUPPLY, OF and SYSFS. It is enabled in
-capybara_defconfig, but defaults off for other configurations. There are no
+suzumi_defconfig, but defaults off for other configurations. There are no
 new exported vendor-module symbols or private vendor structure offsets.
 The backend waits for the battery supply and attaches its sysfs group. It
 does not require a replacement vendor_boot image or recovery.
