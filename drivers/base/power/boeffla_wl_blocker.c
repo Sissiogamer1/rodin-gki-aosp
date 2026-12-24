@@ -17,6 +17,11 @@
 /*
  * Change log:
  *
+ * 1.3.0 (24.12.2026)
+ *   - Add MTK WLAN wakeup sources to the default blocklist for rodin:
+ *     WLAN hif_thread, WLAN main_thread, WLAN rx_thread,
+ *     WLAN interrupt and WLAN Timer alongside WLAN timeout
+ *
  * 1.2.0 (17.10.2026)
  *   - Retune default wakelock blocklist for MTK rodin: block
  *     "WLAN timeout" (measured 22% idle hold time), drop inert

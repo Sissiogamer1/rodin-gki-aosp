@@ -14,9 +14,9 @@
  *
  */
 
-#define BOEFFLA_WL_BLOCKER_VERSION	"1.2.0"
+#define BOEFFLA_WL_BLOCKER_VERSION	"1.3.0"
 
-#define LIST_WL_DEFAULT			"WLAN timeout"
+#define LIST_WL_DEFAULT			"WLAN timeout;WLAN hif_thread;WLAN main_thread;WLAN rx_thread;WLAN interrupt;WLAN Timer"
 
 #define LENGTH_LIST_WL			1024
 #define LENGTH_LIST_WL_DEFAULT		1024
