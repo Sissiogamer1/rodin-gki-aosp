@@ -27,7 +27,7 @@ fit into other categories.
    max6875
    oxsemi-tornado
    pci-endpoint-test
-   rodin-oem-bypass
+   charging-bypass
    spear-pcie-gadget
    tps6594-pfsm
    uacce
