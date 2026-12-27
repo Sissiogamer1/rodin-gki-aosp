@@ -41,6 +41,7 @@ struct charging_bypass {
 
 	bool requested;
 	bool owned;
+	bool active;
 	bool mivr_saved;
 	bool mivr_boosted;
 	int saved_mivr;
@@ -232,6 +233,53 @@ static int bypass_read_battery_current(int *battery_current)
 	return ret;
 }
 
+static void bypass_update_active_locked(void)
+{
+	int cp, online, suspended, vbus, battery_current, ret;
+
+	ret = charging_supply_read(CHARGING_SUPPLY_CP_RUN_STATE, &cp);
+	if (ret)
+		goto inactive;
+	ret = charging_supply_read(CHARGING_SUPPLY_USB_ONLINE, &online);
+	if (ret)
+		goto inactive;
+	ret = charging_supply_read(CHARGING_SUPPLY_USB_SUSPEND, &suspended);
+	if (ret)
+		goto inactive;
+	ret = charging_supply_read(CHARGING_SUPPLY_VBUS, &vbus);
+	if (ret || cp || !online || suspended ||
+	    vbus < VBUS_MIN_MV || vbus > VBUS_MAX_MV)
+		goto inactive;
+	ret = bypass_read_battery_current(&battery_current);
+	if (ret)
+		goto inactive;
+
+	if (bypass.last_sample &&
+	    time_after(jiffies, bypass.last_sample + SAMPLE_GAP)) {
+		bypass.neutral_since = 0;
+		bypass.active = false;
+	}
+	bypass.last_sample = jiffies;
+
+	if (battery_current >= -NEUTRAL_CURRENT_UA &&
+	    battery_current <= NEUTRAL_CURRENT_UA) {
+		if (!bypass.neutral_since)
+			bypass.neutral_since = jiffies;
+		if (time_after_eq(jiffies,
+				  bypass.neutral_since + NEUTRAL_TIME))
+			bypass.active = true;
+	} else {
+		bypass.neutral_since = 0;
+		bypass.active = false;
+	}
+	return;
+
+inactive:
+	bypass.neutral_since = 0;
+	bypass.last_sample = jiffies;
+	bypass.active = false;
+}
+
 static void bypass_monitor(struct work_struct *work)
 {
 	bool reschedule = false;
@@ -244,6 +292,8 @@ static void bypass_monitor(struct work_struct *work)
 	ret = charging_supply_read(CHARGING_SUPPLY_SMART_CHG, &state);
 	if (ret) {
 		bypass.mivr_error = ret;
+		bypass.neutral_since = 0;
+		bypass.active = false;
 		reschedule = true;
 		goto out;
 	}
@@ -251,10 +301,14 @@ static void bypass_monitor(struct work_struct *work)
 	if (!(state & SMART_CHG_NAV)) {
 		/* The pause was cleared externally; stop boosting MIVR. */
 		bypass.owned = false;
+		bypass.neutral_since = 0;
+		bypass.last_sample = 0;
+		bypass.active = false;
 		bypass_restore_mivr();
 		goto out;
 	}
 
+	bypass_update_active_locked();
 	bypass.mivr_error = bypass_boost_mivr();
 	reschedule = true;
 
@@ -297,6 +351,7 @@ static ssize_t bypass_charging_store(struct device *dev,
 	bypass.last_error = ret;
 	bypass.neutral_since = 0;
 	bypass.last_sample = 0;
+	bypass.active = false;
 	if (bypass.owned)
 		start_monitor = true;
 	mutex_unlock(&bypass.lock);
@@ -333,56 +388,12 @@ static ssize_t bypass_charging_active_show(struct device *dev,
 					   struct device_attribute *attr,
 					   char *buf)
 {
-	bool active = false;
-	int state, cp, online, suspended, vbus, battery_current, ret;
+	ssize_t ret;
 
 	mutex_lock(&bypass.lock);
-
-	ret = charging_supply_read(CHARGING_SUPPLY_SMART_CHG, &state);
-	if (ret || !bypass.owned || !(state & SMART_CHG_NAV))
-		goto inactive;
-
-	ret = charging_supply_read(CHARGING_SUPPLY_CP_RUN_STATE, &cp);
-	if (ret)
-		goto inactive;
-	ret = charging_supply_read(CHARGING_SUPPLY_USB_ONLINE, &online);
-	if (ret)
-		goto inactive;
-	ret = charging_supply_read(CHARGING_SUPPLY_USB_SUSPEND, &suspended);
-	if (ret)
-		goto inactive;
-	ret = charging_supply_read(CHARGING_SUPPLY_VBUS, &vbus);
-	if (ret || cp || !online || suspended ||
-	    vbus < VBUS_MIN_MV || vbus > VBUS_MAX_MV)
-		goto inactive;
-	ret = bypass_read_battery_current(&battery_current);
-	if (ret)
-		goto inactive;
-
-	if (bypass.last_sample &&
-	    time_after(jiffies, bypass.last_sample + SAMPLE_GAP))
-		bypass.neutral_since = 0;
-	bypass.last_sample = jiffies;
-
-	if (battery_current >= -NEUTRAL_CURRENT_UA &&
-	    battery_current <= NEUTRAL_CURRENT_UA) {
-		if (!bypass.neutral_since)
-			bypass.neutral_since = jiffies;
-		if (time_after_eq(jiffies,
-				  bypass.neutral_since + NEUTRAL_TIME))
-			active = true;
-	} else {
-		bypass.neutral_since = 0;
-	}
-
+	ret = sysfs_emit(buf, "%d\n", bypass.active ? 1 : 0);
 	mutex_unlock(&bypass.lock);
-	return sysfs_emit(buf, "%d\n", active);
-
-inactive:
-	bypass.neutral_since = 0;
-	bypass.last_sample = jiffies;
-	mutex_unlock(&bypass.lock);
-	return sysfs_emit(buf, "0\n");
+	return ret;
 }
 static DEVICE_ATTR_RO(bypass_charging_active);
 

@@ -154,15 +154,17 @@ the following observations hold continuously for at least three seconds:
 * ``usb/pmic_vbus`` is between 4200 mV and 6000 mV inclusive;
 * BMS ``POWER_SUPPLY_PROP_CURRENT_NOW`` is within +/-100000 uA.
 
-The observation is sampled when the attribute is read. Reads separated by
+The observation is maintained by the driver monitor, which samples these
+conditions every 500 ms while the bypass is owned. Samples separated by
 more than two seconds restart the three-second confirmation window. A
 missing or failing measurement, an inactive bypass, an out-of-range
 current, or an invalid VBUS reading resets the window and reports ``0``.
-When the bypass is not owned or the pause bit is absent, the getter skips
-the remaining USB and battery-current measurements. The getter has the
-side effect of advancing the observation window; a controller should poll
-it more often than every two seconds, about once per second while
-requested and connected, for the three-second window to accumulate.
+When the bypass is not owned or the pause bit is absent, the monitor skips
+the USB and battery-current measurements. Reading the attribute reports
+the cached observation without side effects, so any polling interval sees
+the result and a controller does not need to poll at a fixed rate for the
+three-second window to accumulate. The cached value can lag a state change
+by at most one monitor period.
 
 Because the battery remains connected, this attribute reports an
 empirically neutral battery-current observation, not a physical isolation
