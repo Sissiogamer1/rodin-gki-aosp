@@ -214,7 +214,7 @@ static int bypass_apply_locked(bool enable)
 	return 0;
 }
 
-static int bypass_read_battery_current(int *current)
+static int bypass_read_battery_current(int *battery_current)
 {
 	struct power_supply *bms;
 	union power_supply_propval prop;
@@ -228,7 +228,7 @@ static int bypass_read_battery_current(int *current)
 					&prop);
 	power_supply_put(bms);
 	if (!ret)
-		*current = prop.intval;
+		*battery_current = prop.intval;
 	return ret;
 }
 
@@ -334,7 +334,7 @@ static ssize_t bypass_charging_active_show(struct device *dev,
 					   char *buf)
 {
 	bool active = false;
-	int state, cp, online, suspended, vbus, current, ret;
+	int state, cp, online, suspended, vbus, battery_current, ret;
 
 	mutex_lock(&bypass.lock);
 
@@ -355,7 +355,7 @@ static ssize_t bypass_charging_active_show(struct device *dev,
 	if (ret || cp || !online || suspended ||
 	    vbus < VBUS_MIN_MV || vbus > VBUS_MAX_MV)
 		goto inactive;
-	ret = bypass_read_battery_current(&current);
+	ret = bypass_read_battery_current(&battery_current);
 	if (ret)
 		goto inactive;
 
@@ -364,8 +364,8 @@ static ssize_t bypass_charging_active_show(struct device *dev,
 		bypass.neutral_since = 0;
 	bypass.last_sample = jiffies;
 
-	if (current >= -NEUTRAL_CURRENT_UA &&
-	    current <= NEUTRAL_CURRENT_UA) {
+	if (battery_current >= -NEUTRAL_CURRENT_UA &&
+	    battery_current <= NEUTRAL_CURRENT_UA) {
 		if (!bypass.neutral_since)
 			bypass.neutral_since = jiffies;
 		if (time_after_eq(jiffies,
