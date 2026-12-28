@@ -5,7 +5,7 @@
 #include <linux/types.h>
 
 /*
- * Internal interface between the Rodin charging bypass driver and the
+ * Internal interface between the rodin/klee charging bypass driver and the
  * sysfs accessor. Built-in only; nothing here is exported to modules.
  */
 #define CHARGING_SUPPLY_MIVR_MIN_MV	3900

@@ -10,7 +10,7 @@ config CHARGING_BYPASS
 	depends on OF && SYSFS && POWER_SUPPLY=y
 	help
 	  Provide charging bypass control and status attributes on the
-	  battery power supply of MediaTek MT6899 (Rodin) devices.
+	  battery power supply of MediaTek MT6899 (rodin/klee) devices.
 
 	  The bypass pauses battery charging through the vendor charger's
 	  existing navigation pause and lowers the primary charger input

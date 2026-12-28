@@ -1,11 +1,11 @@
 .. SPDX-License-Identifier: GPL-2.0
 
-===========================================
-Charging bypass for MT6899 on POCO X7 Pro (rodin)
-===========================================
+=================================================================================
+Charging bypass for MT6899, MT6899Z on POCO X7 Pro (rodin) and POCO X8 Pro (klee)
+=================================================================================
 
 The ``charging_bypass`` driver provides a software charging bypass for
-MediaTek MT6899 devices such as the POCO X7 Pro. It uses existing
+MediaTek MT6899 and MT6899Z devices such as the POCO X7 Pro and the POCO X8 Pro. It uses existing
 vendor charger interfaces to pause battery charging while keeping the
 adapter path connected, and lowers the primary charger input voltage
 limit while the pause is active to obtain more adapter power under load.
@@ -27,7 +27,7 @@ The battery remains connected to the system.
 This is a software charging pause, not an electrical battery disconnect, and the adapter power path still has its own current and voltage limits.
 Under heavy load the battery may supplement the adapter.
 The driver never writes USB input suspend, raw charge-pump registers, charge-pump mode overrides, or battery charge termination and current-limit controls.
-This method has been tested using as charger Xiaomi's 90W HyperCharge Combo (Type-A) (MDY-15-EK) (SKU BHR07ZBEU), behavior may vary depending on the charger's output rating, but the results should be the same as long as it has a nominal 5V/3A (15W max) output rating
+This method has been tested using as charger Xiaomi's 90W HyperCharge Combo (Type-A) (MDY-15-EK) (SKU BHR07ZBEU) on POCO X7 Pro, and is known to work with Xiaomi's 100W Charging Combo (Type-A) (MDY-19-ER) (SKU BHR095VEU) on POCO X8 Pro even if with smaller power gains, behavior may vary depending on the charger's output rating, but the results should be the same as long as it has a nominal 5V/3A (15W max) output rating
 
 Configuration and build
 =======================
@@ -88,7 +88,7 @@ Attribute                        Mode   Description
 ================================ ====== =============================================
 
 ``bypass_charging`` and ``bypass_charge``
-------------------------------------------
+-----------------------------------------
 
 Writing either attribute parses a boolean with ``kstrtobool()`` and applies
 the request synchronously before returning. Input rejected by
