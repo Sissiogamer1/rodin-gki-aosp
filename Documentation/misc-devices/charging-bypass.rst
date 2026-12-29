@@ -4,6 +4,8 @@
 Charging bypass for MT6899, MT6899Z on POCO X7 Pro (rodin) and POCO X8 Pro (klee)
 =================================================================================
 
+Copyright (C) 2026 Sissiogamer1 <sissiogamer1@proton.me>
+
 The ``charging_bypass`` driver provides a software charging bypass for
 MediaTek MT6899 and MT6899Z devices such as the POCO X7 Pro and the POCO X8 Pro. It uses existing
 vendor charger interfaces to pause battery charging while keeping the

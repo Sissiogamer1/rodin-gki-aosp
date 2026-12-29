@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
+ * Copyright (C) 2026 Sissiogamer1 <sissiogamer1@proton.me>
+ *
  * Charging bypass for MediaTek MT6899 (rodin/klee).
  *
  * The driver pauses battery charging through the vendor charger's

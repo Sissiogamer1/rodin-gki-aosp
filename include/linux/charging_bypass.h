@@ -1,13 +1,15 @@
 /* SPDX-License-Identifier: GPL-2.0 */
+/*
+ * Copyright (C) 2026 Sissiogamer1 <sissiogamer1@proton.me>
+ *
+ * Internal interface between the rodin/klee charging bypass driver and the
+ * sysfs accessor. Built-in only; nothing here is exported to modules.
+ */
 #ifndef _LINUX_CHARGING_BYPASS_H
 #define _LINUX_CHARGING_BYPASS_H
 
 #include <linux/types.h>
 
-/*
- * Internal interface between the rodin/klee charging bypass driver and the
- * sysfs accessor. Built-in only; nothing here is exported to modules.
- */
 #define CHARGING_SUPPLY_MIVR_MIN_MV	3900
 #define CHARGING_SUPPLY_MIVR_MAX_MV	4600
 

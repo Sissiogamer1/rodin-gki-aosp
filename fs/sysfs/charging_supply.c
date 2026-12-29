@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
+ * Copyright (C) 2026 Sissiogamer1 <sissiogamer1@proton.me>
+ *
  * Access to the vendor power supply attributes used by the charging
  * bypass driver. These values are exposed as custom sysfs attributes by
  * the vendor charger modules rather than as power_supply properties.
