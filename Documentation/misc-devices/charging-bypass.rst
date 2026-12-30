@@ -19,11 +19,12 @@ The mechanism has two parts:
   writing ``2\n`` disables it. These are extracted OEM commands.
 * ``primary_chg/input_voltage_limit`` is the primary charger minimum input
   voltage regulation (MIVR). While the driver owns the pause, it saves the
-  current value when it is within the supported 3900..4600 mV range,
-  lowers it to 4200 mV when it is above that target, and restores the
-  saved value when the bypass is disabled. The vendor charger resets MIVR
-  periodically (approximately every second), so the driver reasserts the target from a periodic monitor (500ms)
-  while the pause is owned.
+  current value on first use when it is within the supported 3900..4600 mV
+  range, writes 4200 mV on every monitor pass, and restores the saved value
+  when the bypass is disabled. The vendor charger resets MIVR periodically
+  (approximately every second) without necessarily updating the cached sysfs
+  value, so the driver unconditionally reasserts the target from a periodic
+  monitor (200 ms) while the pause is owned.
 
 The battery remains connected to the system.
 This is a software charging pause, not an electrical battery disconnect, and the adapter power path still has its own current and voltage limits.
@@ -157,7 +158,7 @@ the following observations hold continuously for at least three seconds:
 * BMS ``POWER_SUPPLY_PROP_CURRENT_NOW`` is within +/-100000 uA.
 
 The observation is maintained by the driver monitor, which samples these
-conditions every 500 ms while the bypass is owned. Samples separated by
+conditions every 200 ms while the bypass is owned. Samples separated by
 more than two seconds restart the three-second confirmation window. A
 missing or failing measurement, an inactive bypass, an out-of-range
 current, or an invalid VBUS reading resets the window and reports ``0``.
@@ -195,7 +196,7 @@ Always-present fields:
 ``owned``
     ``1`` while the driver tracks ownership of the navigation pause,
     ``0`` otherwise. External loss of the pause is cleared on the next
-    monitor run, normally about 500 ms later.
+    monitor run, normally about 200 ms later.
 
 ``last_error``
     Result of the last synchronous enable/disable write: ``0`` on success
@@ -257,32 +258,31 @@ The state machine is:
   touch the vendor pause. A restore failure there is also reported only in
   ``mivr_error``.
 * **Monitor read failure:** keep ownership, record the error in
-  ``mivr_error``, and reschedule the 500 ms check.
+  ``mivr_error``, and reschedule the 200 ms check.
 * **Monitor sees the pause bit cleared externally:** release ownership,
   restore saved MIVR, and stop the monitor.
 
 MIVR boost and restoration
 --------------------------
 
-While the driver owns the pause, it reads the current MIVR value. On the
-first successful read it requires the value to be within the
-3900..4600 mV accessor range before saving it; a value outside that range
-is left untouched and reported as ``-ERANGE`` in ``mivr_error``. Once
-saved, a current value above 4200 mV is written to 4200 mV through
-``primary_chg/input_voltage_limit`` and verified by readback. A current
-value at or below 4200 mV requires no write and leaves the boosted flag
-unchanged. The saved original is kept so that if a later vendor reset
-raises MIVR above 4200 mV, the boost is applied and the original can still
-be restored. The accessor only accepts integer MIVR writes in the
-3900..4600 mV range and the boost target is inside that range.
+While the driver owns the pause, on the first pass it reads the current
+MIVR value and requires the value to be within the 3900..4600 mV accessor
+range before saving it; a value outside that range is left untouched and
+reported as ``-ERANGE`` in ``mivr_error``. On that pass and every monitor
+pass after it, the driver writes 4200 mV through
+``primary_chg/input_voltage_limit`` and verifies readback, unconditionally,
+because the vendor may reset the hardware register while the cached sysfs
+value still reads 4200 mV. The saved original is kept so it can be restored.
+The accessor only accepts integer MIVR writes in the 3900..4600 mV range
+and the boost target is inside that range.
 
 Lower MIVR lets VBUS sag under load, which allows the primary charger path
 to draw more current before limiting the input. In tests on the target
 platform, 4200 mV raised usable input power under load compared with the
 4600 mV default, while 3900 mV gave no consistent further gain and left
 less voltage margin. The vendor charger may reset MIVR after about one
-second, so the delayed monitor runs every 500 ms while the driver owns
-the pause, re-reading and reasserting MIVR as needed.
+second, so the delayed monitor runs every 200 ms while the driver owns the
+pause and unconditionally reasserts 4200 mV on each run.
 
 On disable, rollback, or external loss of the pause, if the driver changed
 MIVR it writes the saved original MIVR and verifies readback. If

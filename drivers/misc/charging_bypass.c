@@ -26,7 +26,7 @@
 #define SMART_CHG_NAV		BIT(1)
 
 #define MIVR_BOOST_MV		4200
-#define MIVR_MONITOR_MS		500
+#define MIVR_MONITOR_MS		200
 #define VBUS_MIN_MV		4200
 #define VBUS_MAX_MV		6000
 #define NEUTRAL_CURRENT_UA	100000
@@ -87,11 +87,10 @@ static int bypass_boost_mivr(void)
 {
 	int cur, ret;
 
-	ret = bypass_read_mivr(&cur);
-	if (ret)
-		return ret;
-
 	if (!bypass.mivr_saved) {
+		ret = bypass_read_mivr(&cur);
+		if (ret)
+			return ret;
 		if (cur < CHARGING_SUPPLY_MIVR_MIN_MV ||
 		    cur > CHARGING_SUPPLY_MIVR_MAX_MV)
 			return -ERANGE;
@@ -99,14 +98,15 @@ static int bypass_boost_mivr(void)
 		bypass.mivr_saved = true;
 	}
 
-	if (cur <= MIVR_BOOST_MV)
-		return 0;
-
+	/*
+	 * The vendor resets MIVR periodically without necessarily updating
+	 * the cached sysfs value, so reassert the limit on every pass. Restore
+	 * must know we touched it.
+	 */
 	ret = charging_supply_set_mivr(MIVR_BOOST_MV);
 	if (ret)
 		return ret;
 
-	/* The vendor resets MIVR periodically; restore must know we touched it. */
 	bypass.mivr_boosted = true;
 
 	ret = bypass_read_mivr(&cur);
@@ -310,8 +310,8 @@ static void bypass_monitor(struct work_struct *work)
 		goto out;
 	}
 
-	bypass_update_active_locked();
 	bypass.mivr_error = bypass_boost_mivr();
+	bypass_update_active_locked();
 	reschedule = true;
 
 out:
